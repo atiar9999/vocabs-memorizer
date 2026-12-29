@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocabs Memorizer</title>
+<style>
+  :root{
+    --bg:#0b0e14;
+    --card:#141922;
+    --border:#232a36;
+    --teal:#00f5e8;
+    --rose:#e8397d;
+    --text:#cdd9ee;
+    --text-dim:#8a97ad;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    font-size:15px;
+    line-height:1.6;
+    min-height:100vh;
+  }
+  .container{max-width:1040px;margin:0 auto;padding:2rem 1rem 3rem;}
+  header{text-align:center;margin-bottom:2rem;}
+  h1{
+    font-size:1.8rem;
+    font-weight:700;
+    letter-spacing:2px;
+    color:var(--teal);
+    margin-bottom:0.4rem;
+  }
+  .subtitle{
+    font-size:0.75rem;
+    letter-spacing:1px;
+    color:var(--text-dim);
+    text-transform:uppercase;
+  }
+  .panel{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:1.2rem;
+    margin-bottom:1.2rem;
+  }
+  textarea{
+    width:100%;
+    height:140px;
+    background:#0d1017;
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--teal);
+    padding:0.8rem;
+    font-family:monospace;
+    font-size:0.85rem;
+    line-height:1.7;
+    resize:vertical;
+    outline:none;
+    margin-bottom:1rem;
+  }
+  textarea::placeholder{color:#3a4657;}
+  .btn-group{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  button{
+    padding:9px 18px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    cursor:pointer;
+    font-size:0.75rem;
+    font-weight:600;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    background:#1a212c;
+    color:var(--text);
+  }
+  button:active{transform:scale(0.97);}
+  button.primary{
+    background:var(--teal);
+    color:#04100e;
+    border:none;
+    font-weight:700;
+  }
+  .search-bar{
+    width:100%;
+    padding:10px 12px;
+    border-radius:6px;
+    border:1px solid var(--border);
+    background:#0d1017;
+    color:var(--text);
+    font-size:0.85rem;
+    margin-bottom:1rem;
+    outline:none;
+  }
+  .search-bar::placeholder{color:var(--text-dim);}
+  button.active{border-color:var(--teal);color:var(--teal);}
+  .word-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+    gap:12px;
+  }
+  .card{
+    border:1px solid var(--border);
+    border-left:3px solid var(--teal);
+    border-radius:8px;
+    background:var(--card);
+    padding:1rem;
+    min-height:110px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    cursor:pointer;
+    font-size:1.05rem;
+    font-weight:600;
+  }
+  .card.flipped{
+    border-left-color:var(--rose);
+    color:var(--rose);
+  }
+  .card:not(.flipped){color:var(--teal);}
+  .mode-eng .card.showback{display:none;}
+  .hidden-node{display:none !important;}
+  input.name-input,select.set-select{
+    padding:10px 12px;border-radius:6px;border:1px solid var(--border);
+    background:#0d1017;color:var(--text);font-size:0.85rem;outline:none;
+  }
+  input.name-input{width:100%;margin-bottom:0.8rem;}
+  select.set-select{flex:1;min-width:160px;max-width:100%;}
+  .set-row{margin-bottom:12px;}
+  .auth{max-width:360px;margin:0 auto;text-align:center;}
+  .auth p{margin-bottom:1rem;color:var(--text-dim);}
+  .auth button{width:100%;margin-bottom:10px;text-transform:none;font-size:0.9rem;}
+  .account{justify-content:flex-end;margin-bottom:1rem;font-size:0.8rem;color:var(--text-dim);}
+  .account span:first-child{margin-right:auto;overflow-wrap:anywhere;}
+  #authMsg{margin:0.6rem 0 0;color:var(--rose);font-size:0.85rem;}
+  @media (max-width:600px){
+    .container{padding:1.2rem 0.8rem 2rem;}
+    h1{font-size:1.4rem;letter-spacing:1px;}
+    .word-grid{grid-template-columns:1fr 1fr;gap:10px;}
+  }
+  @media (max-width:420px){
+    .word-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Vocabs Memorizer</h1>
+    <div class="subtitle">simple &amp; fast flashcards</div>
+  </header>
+
+  <div id="auth-area" class="panel auth">
+    <p id="authIntro">Loading…</p>
+    <div id="authButtons" class="hidden-node">
+      <button class="primary" id="signupBtn">Sign up with Google</button>
+      <button id="loginBtn">Log in with Google</button>
+    </div>
+    <p id="authMsg" role="alert"></p>
+  </div>
+
+  <div id="app" class="hidden-node">
+  <div class="btn-group account">
+    <span id="userName"></span>
+    <span id="syncStatus" role="status"></span>
+    <button id="logoutBtn">Log out</button>
+  </div>
+
+  <div id="setup-area" class="panel">
+    <input type="text" id="set-name" class="name-input" placeholder="Set name (e.g. GRE Week 1)">
+    <textarea id="input-data" placeholder="Word [Tab/Dash/Spaces] Meaning&#10;example: Ephemeral — lasting a short time&#10;Example: Myriad অগণিত"></textarea>
+    <div class="btn-group">
+      <button class="primary" id="generateBtn" onclick="generateCards()">Generate Set</button>
+      <button id="cancelBtn" class="hidden-node" onclick="cancelSetup()">Cancel</button>
+      <button onclick="clearStorage()" style="margin-left:auto;">Delete All Sets</button>
+    </div>
+  </div>
+
+  <div id="study-area" class="hidden-node">
+    <div class="panel">
+      <div class="btn-group set-row">
+        <select id="setSelect" class="set-select" onchange="switchSet(this.value)"></select>
+        <button onclick="newSet()">+ New Set</button>
+        <button onclick="renameSet()">Rename</button>
+        <button onclick="deleteSet()" style="border-color:var(--rose);">Delete</button>
+      </div>
+      <input type="text" id="searchBar" class="search-bar" placeholder="Search words..." oninput="filterCards()">
+      <div class="btn-group">
+        <button onclick="setViewMode('flip')">Flip Mode</button>
+        <button onclick="setViewMode('eng')">English</button>
+        <button onclick="setViewMode('bn')">Bangla</button>
+        <button id="shuffleBtn" onclick="toggleShuffle()">Shuffle: OFF</button>
+        <button id="reshuffleBtn" class="hidden-node" onclick="reshuffle()">Reshuffle</button>
+        <button onclick="editSet()" style="margin-left:auto;border-color:var(--rose);">Edit List</button>
+      </div>
+      <div class="btn-group" style="margin-top:10px;">
+        <span class="subtitle" style="margin-right:4px;">Show cards:</span>
+        <button id="cf-all" onclick="setCardFilter('all')">All</button>
+        <button id="cf-eng" onclick="setCardFilter('eng')">Showing English</button>
+        <button id="cf-bn" onclick="setCardFilter('bn')">Showing Bangla</button>
+      </div>
+    </div>
+    <div id="word-list" class="word-grid"></div>
+  </div>
+  </div>
+</div>
+
+<script>
+const DATA_KEY = 'vocab_lite_sets_v2';
+const OLD_VOCAB_KEY = 'neon_vocab';
+const OLD_STATE_KEY = 'neon_vocab_state';
+const MODES = ['flip', 'eng', 'bn'];
+
+function defaultState() {
+  return { mode: 'eng', shuffled: false, order: [], filter: '', inputText: '',
+           cardFilter: 'all', pinned: [], flips: {} };
+}
+
+function normalizeState(s) {
+  const st = Object.assign(defaultState(), (s && typeof s === 'object') ? s : {});
+  if (!MODES.includes(st.mode)) st.mode = 'eng';
+  if (typeof st.shuffled !== 'boolean') st.shuffled = false;
+  if (!Array.isArray(st.order)) st.order = [];
+  if (!Array.isArray(st.pinned)) st.pinned = [];
+  if (typeof st.filter !== 'string') st.filter = '';
+  if (typeof st.inputText !== 'string') st.inputText = '';
+  if (!['all','eng','bn'].includes(st.cardFilter)) st.cardFilter = 'all';
+  if (!st.flips || typeof st.flips !== 'object' || Array.isArray(st.flips)) st.flips = {};
+  return st;
+}
+
+// ---- global data: many sets, each with its own vocabulary + state ----
+let data = { activeId: null, ui: { showSetup: false, setupMode: 'new' }, sets: [] };
+let vocabulary = [];
+let state = defaultState();
+
+function curSet() { return data.sets.find(s => s.id === data.activeId) || null; }
+
+function bindActive() {
+  const s = curSet();
+  if (s) { vocabulary = s.vocabulary; state = s.state = normalizeState(s.state); }
+  else { vocabulary = []; state = defaultState(); }
+}
+
+function persist() {
+  const s = curSet();
+  if (s) { s.vocabulary = vocabulary; s.state = state; }
+  if (window.onPersist) window.onPersist();
+}
+const persistState = persist;
+
+function itemKey(item) { return String(item.id); }
+
+function getOrderedVocab() {
+  if (!state.shuffled) return vocabulary.slice();
+  const byId = new Map(vocabulary.map(item => [itemKey(item), item]));
+  const seen = new Set();
+  const ordered = [];
+  state.order.forEach(id => {
+    const key = String(id);
+    const item = byId.get(key);
+    if (item && !seen.has(key)) { ordered.push(item); seen.add(key); }
+  });
+  vocabulary.forEach(item => { if (!seen.has(itemKey(item))) ordered.push(item); });
+  return ordered;
+}
+
+function buildShuffleOrder() {
+  const ids = vocabulary.map(itemKey);
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+  }
+  state.order = ids;
+}
+
+function isFlipped(item) {
+  const key = itemKey(item);
+  if (Object.prototype.hasOwnProperty.call(state.flips, key)) return !!state.flips[key];
+  return state.mode === 'bn';
+}
+
+function vocabToText() { return vocabulary.map(item => item.eng + ' — ' + item.bn).join('\n'); }
+
+// Splits "English  meaning" at the FIRST real separator only
+function parseLine(line) {
+  line = line.trim();
+  const patterns = [
+    /\t+/,
+    /\s+[-–—]\s+/,
+    /\s*[—–]\s*/,
+    /\s{2,}/,
+    /(?=[\u0980-\u09FF])/
+  ];
+  for (const re of patterns) {
+    const m = re.exec(line);
+    if (m && m.index > 0) {
+      const eng = line.slice(0, m.index).trim();
+      const bn = line.slice(m.index + m[0].length).trim();
+      if (eng && bn) return { eng, bn };
+    }
+  }
+  return null;
+}
+
+function parseText(text) {
+  const out = [];
+  text.trim().split('\n').forEach(line => {
+    const p = parseLine(line);
+    if (p) out.push({ id: Date.now() + Math.random(), eng: p.eng, bn: p.bn });
+  });
+  return out;
+}
+
+// ---- set management ----
+function generateCards() {
+  const text = document.getElementById('input-data').value;
+  if (!text.trim()) return;
+  const parsed = parseText(text);
+  if (!parsed.length) { alert('No valid lines found. Use: Word — Meaning'); return; }
+  const nameInput = document.getElementById('set-name').value.trim();
+
+  if (data.ui.setupMode === 'edit' && curSet()) {
+    curSet().name = nameInput || curSet().name;
+    vocabulary = parsed;
+    state.flips = {};
+    state.pinned = [];
+    state.cardFilter = 'all';
+  } else {
+    const set = { id: 's' + Date.now(), name: nameInput || ('Set ' + (data.sets.length + 1)),
+                  vocabulary: parsed, state: defaultState() };
+    data.sets.push(set);
+    data.activeId = set.id;
+    bindActive();
+  }
+  state.inputText = text;
+  state.filter = '';
+  if (state.shuffled) buildShuffleOrder(); else state.order = [];
+  data.ui.showSetup = false;
+  document.getElementById('searchBar').value = '';
+  refreshAll();
+}
+
+function newSet() {
+  data.ui.setupMode = 'new';
+  data.ui.showSetup = true;
+  document.getElementById('set-name').value = '';
+  document.getElementById('input-data').value = '';
+  persist(); applyView();
+}
+
+function editSet() {
+  data.ui.setupMode = 'edit';
+  data.ui.showSetup = true;
+  document.getElementById('set-name').value = curSet() ? curSet().name : '';
+  document.getElementById('input-data').value = state.inputText || vocabToText();
+  persist(); applyView();
+}
+
+function cancelSetup() {
+  if (!data.sets.length) return;
+  data.ui.showSetup = false;
+  persist(); applyView();
+}
+
+function switchSet(id) {
+  persist();
+  data.activeId = id;
+  data.ui.showSetup = false;
+  bindActive();
+  refreshAll();
+}
+
+function renameSet() {
+  const s = curSet(); if (!s) return;
+  const name = prompt('Rename set:', s.name);
+  if (name && name.trim()) { s.name = name.trim(); persist(); renderSetSelect(); }
+}
+
+function deleteSet() {
+  const s = curSet(); if (!s) return;
+  if (!confirm('Delete set "' + s.name + '"?')) return;
+  data.sets = data.sets.filter(x => x.id !== s.id);
+  window.onDeleteSet(s.id);
+  data.activeId = data.sets.length ? data.sets[0].id : null;
+  bindActive();
+  if (!data.sets.length) { data.ui.showSetup = true; data.ui.setupMode = 'new'; }
+  refreshAll();
+}
+
+function clearStorage() {
+  if (!confirm('Delete ALL your sets from your account? This cannot be undone.')) return;
+  data.sets.forEach(s => window.onDeleteSet(s.id));
+  data.sets = [];
+  data.activeId = null;
+  data.ui.showSetup = true;
+  data.ui.setupMode = 'new';
+  bindActive();
+  document.getElementById('set-name').value = '';
+  document.getElementById('input-data').value = '';
+  refreshAll();
+}
+
+function renderSetSelect() {
+  const sel = document.getElementById('setSelect');
+  sel.innerHTML = '';
+  data.sets.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.id;
+    o.textContent = s.name + ' (' + s.vocabulary.length + ')';
+    if (s.id === data.activeId) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function refreshAll() {
+  persist();
+  document.getElementById('searchBar').value = state.filter;
+  renderSetSelect();
+  updateShuffleUI();
+  renderList();
+  applyView();
+}
+
+function applyView() {
+  const showSetup = data.ui.showSetup || vocabulary.length === 0;
+  document.getElementById('setup-area').classList.toggle('hidden-node', !showSetup);
+  document.getElementById('study-area').classList.toggle('hidden-node', showSetup);
+  const editing = data.ui.setupMode === 'edit' && !!curSet();
+  document.getElementById('generateBtn').textContent = editing ? 'Save Changes' : 'Generate Set';
+  document.getElementById('cancelBtn').classList.toggle('hidden-node', data.sets.length === 0);
+}
+
+// ---- rendering ----
+function countsFor(needle) {
+  let e = 0, b = 0;
+  vocabulary.forEach(item => {
+    if (needle && !item.eng.toLowerCase().includes(needle) && !item.bn.toLowerCase().includes(needle)) return;
+    if (isFlipped(item)) b++; else e++;
+  });
+  return [e, b];
+}
+
+function renderList(filter) {
+  if (typeof filter === 'string') state.filter = filter;
+  const needle = state.filter.trim().toLowerCase();
+  const listContainer = document.getElementById('word-list');
+  listContainer.innerHTML = '';
+  const pinned = new Set(state.pinned.map(String));
+
+  getOrderedVocab().forEach(item => {
+    if (needle && !item.eng.toLowerCase().includes(needle) &&
+        !item.bn.toLowerCase().includes(needle)) return;
+    // a filter is a frozen group: membership was decided when the button was clicked
+    if (state.cardFilter !== 'all' && !pinned.has(itemKey(item))) return;
+
+    const flipped = isFlipped(item);
+    const card = document.createElement('div');
+    card.className = 'card' + (flipped ? ' flipped' : '');
+    card.textContent = flipped ? item.bn : item.eng;
+    card.dataset.flipped = flipped ? '1' : '0';
+
+    card.onclick = () => {
+      const nowFlipped = card.dataset.flipped !== '1';
+      card.dataset.flipped = nowFlipped ? '1' : '0';
+      card.textContent = nowFlipped ? item.bn : item.eng;
+      card.classList.toggle('flipped', nowFlipped);
+      state.flips[itemKey(item)] = nowFlipped;
+      persist();
+      updateFilterUI(); // counts update live, card stays where it is
+    };
+    listContainer.appendChild(card);
+  });
+  updateFilterUI();
+}
+
+function setCardFilter(f) {
+  state.cardFilter = f;
+  if (f === 'all') state.pinned = [];
+  else {
+    // snapshot: freeze the cards currently showing English (or Bangla)
+    state.pinned = vocabulary.filter(item => isFlipped(item) === (f === 'bn')).map(itemKey);
+  }
+  persist();
+  renderList();
+}
+
+function updateFilterUI() {
+  const [engCount, bnCount] = countsFor(state.filter.trim().toLowerCase());
+  const map = { all: 'cf-all', eng: 'cf-eng', bn: 'cf-bn' };
+  Object.keys(map).forEach(k => {
+    const b = document.getElementById(map[k]);
+    if (b) b.classList.toggle('active', state.cardFilter === k);
+  });
+  document.getElementById('cf-eng').textContent = 'Showing English (' + engCount + ')';
+  document.getElementById('cf-bn').textContent = 'Showing Bangla (' + bnCount + ')';
+}
+
+function setViewMode(mode) {
+  state.mode = mode;
+  vocabulary.forEach(item => { state.flips[itemKey(item)] = (mode === 'bn'); });
+  persist();
+  renderList();
+}
+
+function filterCards() {
+  state.filter = document.getElementById('searchBar').value;
+  persist();
+  renderList();
+}
+
+function toggleShuffle() {
+  state.shuffled = !state.shuffled;
+  if (state.shuffled) buildShuffleOrder(); else state.order = [];
+  persist(); renderList(); updateShuffleUI();
+}
+
+function reshuffle() {
+  if (!state.shuffled) return;
+  buildShuffleOrder(); persist(); renderList();
+}
+
+function updateShuffleUI() {
+  const toggle = document.getElementById('shuffleBtn');
+  const re = document.getElementById('reshuffleBtn');
+  toggle.textContent = state.shuffled ? 'Shuffle: ON' : 'Shuffle: OFF';
+  toggle.classList.toggle('active', state.shuffled);
+  re.classList.toggle('hidden-node', !state.shuffled);
+}
+
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, getAdditionalUserInfo }
+  from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+         collection, doc, setDoc, deleteDoc, onSnapshot }
+  from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+// ============ PASTE YOUR FIREBASE CONFIG HERE ============
+const firebaseConfig = {
+  apiKey: "AIzaSyA5h48tdfRwoONd7rfY1udL7g67O9Sdpgo",
+  authDomain: "vocabs-e7521.firebaseapp.com",
+  projectId: "vocabs-e7521",
+  appId: "1:312271223498:web:3105a6942579fdaa98d233"
+};
+// =========================================================
+
+const $ = id => document.getElementById(id);
+const show = (id, on) => $(id).classList.toggle('hidden-node', !on);
+
+let auth, db, user = null, unsubscribe = null, loaded = false, timer = null;
+let synced = new Map();   // set id -> the version the cloud already has
+
+const setRef = id => doc(db, 'users', user.uid, 'sets', id);
+const pack = s => JSON.stringify({ name: s.name, vocabulary: s.vocabulary, state: s.state });
+const unpack = (id, json) => {
+  const s = JSON.parse(json);
+  return { id, name: String(s.name || 'Untitled'), vocabulary: s.vocabulary || [], state: normalizeState(s.state) };
+};
+const uiKey = () => 'vocab_lite_ui_' + user.uid;
+
+function saveFailed(e) {
+  console.error(e);
+  $('syncStatus').textContent = 'Not saved: ' + (e.code || e.message);
+}
+
+function pushChanges() {
+  clearTimeout(timer);
+  if (!user || !loaded) return;
+  data.sets.forEach(s => {
+    const json = pack(s);
+    if (synced.get(s.id) === json) return;
+    synced.set(s.id, json);
+    setDoc(setRef(s.id), { json }).catch(e => { synced.delete(s.id); saveFailed(e); });
+  });
+}
+
+window.onPersist = () => {
+  if (!user || !loaded) return;
+  try { localStorage.setItem(uiKey(), JSON.stringify({ activeId: data.activeId, ui: data.ui })); } catch (e) {}
+  clearTimeout(timer);
+  timer = setTimeout(pushChanges, 800);   // group quick card flips into one save
+};
+
+window.onDeleteSet = id => {
+  synced.delete(id);
+  deleteDoc(setRef(id)).catch(saveFailed);
+};
+
+function onCloudData(snap) {
+  // an empty offline cache does not mean the account is empty
+  if (!loaded && snap.empty && snap.metadata.fromCache) {
+    $('authIntro').textContent = 'Loading your sets… check your internet connection.';
+    return;
+  }
+  $('syncStatus').textContent = snap.metadata.hasPendingWrites ? 'Saving…' : 'Saved';
+  if (loaded && snap.metadata.hasPendingWrites) return;
+
+  let changed = false;
+  const inCloud = new Set();
+  snap.forEach(d => {
+    inCloud.add(d.id);
+    const local = data.sets.find(s => s.id === d.id);
+    if (local && pack(local) !== synced.get(d.id)) return;   // unsaved edits here win
+    let remote;
+    try { remote = unpack(d.id, d.data().json); } catch (e) { return; }
+    synced.set(d.id, pack(remote));
+    if (local && pack(local) === pack(remote)) return;
+    if (local) Object.assign(local, remote); else data.sets.push(remote);
+    changed = true;
+  });
+
+  // remove sets that were deleted on another device
+  const before = data.sets.length;
+  data.sets = data.sets.filter(s => inCloud.has(s.id) || pack(s) !== synced.get(s.id));
+  if (data.sets.length !== before) changed = true;
+
+  const first = !loaded;
+  if (!first && !changed) return;
+  data.sets.sort((a, b) => a.id.localeCompare(b.id));
+  if (!data.sets.find(s => s.id === data.activeId)) data.activeId = data.sets.length ? data.sets[0].id : null;
+  if (!data.sets.length) { data.ui.showSetup = true; data.ui.setupMode = 'new'; }
+  else if (first && !localStorage.getItem(uiKey())) data.ui.showSetup = false;
+  bindActive();
+  loaded = true;
+  show('auth-area', false);
+  show('app', true);
+  if (first) {
+    const editing = data.ui.setupMode === 'edit' && curSet();
+    $('set-name').value = editing ? curSet().name : '';
+    $('input-data').value = editing ? (state.inputText || vocabToText()) : '';
+    offerImport();
+  }
+  if (state.shuffled && state.order.length === 0) buildShuffleOrder();
+  refreshAll();
+}
+
+// sets saved by the old, no-login version in this browser
+function offerImport() {
+  const asked = 'vocab_lite_import_asked_' + user.uid;
+  let old = [];
+  try {
+    if (localStorage.getItem(asked)) return;
+    const saved = JSON.parse(localStorage.getItem(DATA_KEY));
+    if (saved && Array.isArray(saved.sets)) old = saved.sets.filter(s => s && s.id && Array.isArray(s.vocabulary));
+    if (!old.length) {
+      const v = JSON.parse(localStorage.getItem(OLD_VOCAB_KEY));
+      if (Array.isArray(v) && v.length) old = [{ id: 's' + Date.now(), name: 'Set 1', vocabulary: v }];
+    }
+    if (!old.length) return;
+    localStorage.setItem(asked, '1');
+    if (!confirm('Copy ' + old.length + ' set(s) saved in this browser into your account (' + user.email + ')?')) return;
+    old.forEach(s => {
+      if (!data.sets.find(x => x.id === s.id))
+        data.sets.push({ id: s.id, name: String(s.name || 'Untitled'), vocabulary: s.vocabulary, state: normalizeState(s.state) });
+    });
+    // keep a backup, and stop the next person on this computer from being offered them
+    localStorage.setItem(DATA_KEY + '_backup', JSON.stringify(old));
+    localStorage.removeItem(DATA_KEY);
+    localStorage.removeItem(OLD_VOCAB_KEY);
+    localStorage.removeItem(OLD_STATE_KEY);
+    data.activeId = data.activeId || old[0].id;
+    data.ui.showSetup = false;
+    bindActive();
+  } catch (e) { console.error(e); }
+}
+
+function onUser(u) {
+  if (unsubscribe) unsubscribe();
+  clearTimeout(timer);
+  unsubscribe = null;
+  user = u;
+  loaded = false;
+  synced = new Map();
+  data = { activeId: null, ui: { showSetup: false, setupMode: 'new' }, sets: [] };
+  bindActive();
+  $('word-list').innerHTML = '';
+  $('set-name').value = $('input-data').value = $('searchBar').value = '';
+  show('app', false);
+  show('auth-area', true);
+  show('authButtons', !u);
+  $('authMsg').textContent = '';
+
+  if (!u) { $('authIntro').textContent = 'Sign in to keep your own vocabulary sets on any device.'; return; }
+
+  $('authIntro').textContent = 'Loading your sets…';
+  $('userName').textContent = u.displayName || u.email;
+  try {
+    const saved = JSON.parse(localStorage.getItem(uiKey()));
+    if (saved) { data.activeId = saved.activeId; Object.assign(data.ui, saved.ui); }
+  } catch (e) {}
+  unsubscribe = onSnapshot(collection(db, 'users', u.uid, 'sets'), { includeMetadataChanges: true }, onCloudData, e => {
+    console.error(e);
+    $('authMsg').textContent = 'Could not load your sets (' + e.code + '). Check the Firestore rules.';
+  });
+}
+
+// Google creates the account on first use, so both buttons run the same sign-in
+async function googleSignIn() {
+  $('authMsg').textContent = '';
+  try {
+    const result = await signInWithPopup(auth, new GoogleAuthProvider());
+    if (getAdditionalUserInfo(result)?.isNewUser) $('userName').textContent += ' (account created)';
+  } catch (e) {
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request')
+      $('authMsg').textContent = 'Sign-in failed: ' + e.code;
+  }
+}
+
+if (firebaseConfig.apiKey.startsWith('PASTE')) {
+  $('authIntro').textContent = 'Setup needed: paste your Firebase config into index.html.';
+} else {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+  $('signupBtn').onclick = googleSignIn;
+  $('loginBtn').onclick = googleSignIn;
+  $('logoutBtn').onclick = () => { pushChanges(); signOut(auth); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pushChanges(); });
+  window.addEventListener('pagehide', pushChanges);
+  onAuthStateChanged(auth, onUser);
+}
+</script>
+
+</body>
+</html>
