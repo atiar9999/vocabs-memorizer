@@ -5,7 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2720%27%20fill%3D%27%230b0e14%27/%3E%3Ctext%20x%3D%2750%25%27%20y%3D%2754%25%27%20dominant-baseline%3D%27middle%27%20text-anchor%3D%27middle%27%20font-size%3D%2756%27%20font-family%3D%27Arial%2C%20sans-serif%27%20font-weight%3D%27700%27%20fill%3D%27%2300f5e8%27%3EV%3C/text%3E%3C/svg%3E">
 <title>Vocabs Memorizer</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
+  /* Arabic font (Amiri) — applies to Arabic characters only, English stays on the UI font */
+  @font-face {
+    font-family: 'ArabicTextFont';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('https://fonts.gstatic.com/s/amiri/v30/J7aRnpd8CGxBHpUrtLMA7w.woff2') format('woff2');
+    unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC, U+102E0-102FB, U+10E60-10E7E, U+1EE00-1EEFF;
+  }
+  @font-face {
+    font-family: 'ArabicTextFont';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('https://fonts.gstatic.com/s/amiri/v30/J7acnpd8CGxBHp2VkaY6zp5yGw.woff2') format('woff2');
+    unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC, U+102E0-102FB, U+10E60-10E7E, U+1EE00-1EEFF;
+  }
   :root{
     --bg:#0b0e14;
     --card:#141922;
@@ -19,7 +37,7 @@
   body{
     background:var(--bg);
     color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    font-family:'ArabicTextFont',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
     font-size:15px;
     line-height:1.6;
     min-height:100vh;
@@ -54,7 +72,7 @@
     border-radius:8px;
     color:var(--teal);
     padding:0.8rem;
-    font-family:monospace;
+    font-family:'ArabicTextFont',monospace;
     font-size:0.85rem;
     line-height:1.7;
     resize:vertical;
@@ -92,6 +110,7 @@
     font-size:0.85rem;
     margin-bottom:1rem;
     outline:none;
+    font-family:'ArabicTextFont',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
   }
   .search-bar::placeholder{color:var(--text-dim);}
   button.active{border-color:var(--teal);color:var(--teal);}
@@ -112,8 +131,9 @@
     justify-content:center;
     text-align:center;
     cursor:pointer;
-    font-size:1.05rem;
+    font-size:1.25rem;
     font-weight:600;
+    line-height:1.8;
   }
   .card.flipped{
     border-left-color:var(--rose);
@@ -125,6 +145,7 @@
   input.name-input,select.set-select{
     padding:10px 12px;border-radius:6px;border:1px solid var(--border);
     background:#0d1017;color:var(--text);font-size:0.85rem;outline:none;
+    font-family:'ArabicTextFont',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
   }
   input.name-input{width:100%;margin-bottom:0.8rem;}
   select.set-select{flex:1;min-width:160px;max-width:100%;}
@@ -460,6 +481,7 @@ function renderList(filter) {
     const flipped = isFlipped(item);
     const card = document.createElement('div');
     card.className = 'card' + (flipped ? ' flipped' : '');
+    card.dir = 'auto';
     card.textContent = flipped ? item.bn : item.eng;
     card.dataset.flipped = flipped ? '1' : '0';
 
